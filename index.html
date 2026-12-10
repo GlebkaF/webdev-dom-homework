@@ -66,6 +66,139 @@
   <script>
     "use strict";
     // Код писать здесь
+
+    //настроить личную ссылку на ленту комментариев
+    const personalKey = 'alena-strelkova';
+    const apiUrl = 'https://wedev-api.sky.pro/api/v1/${personalKey}/comments';
+
+    //получить элементы DOM
+    const commentsList = document.querySelector('.comments');
+    const formName = document.querySelector('.add-form-name');
+    const formText = document.querySelector('.add-form-text');
+    const sendButton = document.querySelector('.add-form-button');
+
+    //отформатировать дату с сервера в удобный формат
+    function formatDate(isoString) {
+      const d = new Date(isoString);
+      const day = String(d.getDate()).padStart(2, '0');
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const year = String(d.getFullYear()).slice(-2);
+      const hours = String(d.getHours()).padStart(2, '0');
+      const minutes = String(d.getMinutes()).padStart(2, '0');
+      return `${day}.${month}.${year} ${hours}:${minutes}`;
+    }
+
+    //рендерить комментарии из массива, полученного с сервера
+    function renderComments(comments) {
+      commentsList.innerHTML = comments.map(comment => `
+        <li class="comment" data-id="${comment.id}">
+          <div class="comment-header">
+            <div>${comment.author.name}</div>
+            <div>${formatDate(comment.date)}</div>
+          </div>
+          <div class="comment-body">
+            <div class="comment-text">${comment.text}</div>
+          </div>
+          <div class="comment-footer">
+            <div class="likes">
+              <span class="likes-counter">${comment.likes}</span>
+              <button class="like-button ${comment.isLiked ? '-active-like' : ''}"></button>
+            </div>
+          </div>
+        </li>
+      `).join('');
+
+      //поставить/убрать лайк
+      document.querySelectorAll('.like-button').forEach((button, index) => {
+        button.addEventListener('click', (event) => {
+          event.stopPropagation();
+          const comment = comments[index];
+          if (comment.isLiked) {
+            comment.likes--;
+            comment.isLiked = false;
+          } else {
+            comment.likes++;
+            comment.isLiked = true;
+          }
+          renderComments(comments);
+        });
+      });
+
+      // Функционал цитирования по клику на комментарий
+      document.querySelectorAll('.comment').forEach((li, index) => {
+        li.addEventListener('click', (event) => {
+          // Чтобы клик на кнопку лайка не вызывал цитирование (кнопка disabled, но на всякий случай)
+          if (event.target.closest('.like-button')) return;
+          const comment = comments[index];
+          const quote = `>${comment.author.name}\n>${comment.text}\n`;
+          formText.value = quote;
+        });
+      });
+    }
+
+    // Загрузка комментариев с сервера
+    async function loadComments() {
+      try {
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error('Ошибка загрузки');
+        const data = await res.json();
+        renderComments(data.comments);
+      } catch (err) {
+        console.error(err);
+        commentsList.innerHTML = '<li class="comment">Не удалось загрузить комментарии</li>';
+      }
+    }
+
+    // Добавление нового комментария
+    async function addComment(name, text) {
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          //headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({name, text})
+        });
+
+        if (res.status === 400) {
+          const errData = await res.json();
+          alert(errData.error);
+          return;
+        }
+        if (!res.ok) {
+          alert('Ошибка сервера, попробуйте позже');
+          return;
+        }
+
+        //обновить ленту комментариев
+        await loadComments();
+        formName.value = '';
+        formText.value = '';
+      } catch (err) {
+        console.error(err);
+        alert('Ошибка соединения');
+      }
+    }
+
+    // Обработчик кнопки "Написать"
+    sendButton.addEventListener('click', async () => {
+      const name = formName.value.trim();
+      const text = formText.value.trim();
+
+      // Валидация на стороне клиента (сервер тоже проверяет, но дублируем для удобства)
+      if (!name || !text) {
+        alert('Заполните имя и текст комментария');
+        return;
+      }
+
+      // Экранирование HTML (на случай, если сервер не экранирует)
+      const safeName = name.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const safeText = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+      await addComment(safeName, safeText);
+    });
+
+    // Загрузка комментариев при старте
+    loadComments();
+
     console.log("It works!");
   </script>
 </html>
