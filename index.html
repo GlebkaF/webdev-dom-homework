@@ -102,11 +102,27 @@
           <div class="comment-footer">
             <div class="likes">
               <span class="likes-counter">${comment.likes}</span>
-              <button class="like-button ${comment.isLiked ? '-active-like' : ''}" disabled></button>
+              <button class="like-button ${comment.isLiked ? '-active-like' : ''}"></button>
             </div>
           </div>
         </li>
       `).join('');
+
+      //поставить/убрать лайк
+      document.querySelectorAll('.like-button').forEach((button, index) => {
+        button.addEventListener('click', (event) => {
+          event.stopPropagation();
+          const comment = comments[index];
+          if (comment.isLiked) {
+            comment.likes--;
+            comment.isLiked = false;
+          } else {
+            comment.likes++;
+            comment.isLiked = true;
+          }
+          renderComments(comments);
+        });
+      });
 
       // Функционал цитирования по клику на комментарий
       document.querySelectorAll('.comment').forEach((li, index) => {
