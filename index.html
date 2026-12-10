@@ -67,187 +67,122 @@
     "use strict";
     // Код писать здесь
 
-    /*код из предыдущей домашки, начало
+    //настроить личную ссылку на ленту комментариев
+    const personalKey = 'alena-strelkova';
+    const apiUrl = 'https://wedev-api.sky.pro/api/v1/${personalKey}/comments';
 
-    //добавить комментарий
-    //получить нужные элементы из DOM
+    //получить элементы DOM
     const commentsList = document.querySelector('.comments');
-    const comment = document.querySelector('.comment');
     const formName = document.querySelector('.add-form-name');
     const formText = document.querySelector('.add-form-text');
     const sendButton = document.querySelector('.add-form-button');
-    const likeButton = document.querySelector('.like-button');
 
-    //получить текущую дату/время, функция
-    function getCurrentDate() {
-      let currentDate = new Date();
-      const day = String(currentDate.getDate()).padStart(2, '0');
-      const month = String(currentDate.getMonth() + 1).padStart(2, '0');
-      const year = String(currentDate.getFullYear()).slice(-2);
-      const hour = String(currentDate.getHours()).padStart(2, '0');
-      const min = String(currentDate.getMinutes()).padStart(2, '0');
-      return (day + '.' + month + '.' + year + ' ' + hour + ':' + min);
+    //отформатировать дату с сервера в удобный формат
+    function formatDate(isoString) {
+      const d = new Date(isoString);
+      const day = String(d.getDate()).padStart(2, '0');
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const year = String(d.getFullYear()).slice(-2);
+      const hours = String(d.getHours()).padStart(2, '0');
+      const minutes = String(d.getMinutes()).padStart(2, '0');
+      return `${day}.${month}.${year} ${hours}:${minutes}`;
     }
 
-    //лента комментариев как массив объектов
-    const comments = [
-       {
-        name: "Глеб Фокин",
-        commentText: "Это будет первый комментарий на этой странице",
-        dataTime: "12.02.22 12:18",
-        isLike: false,
-        likesCount: 3,
-      },
-      {
-        name: "Варвара Н.",
-        commentText: "Мне нравится как оформлена эта страница! ❤",
-        dataTime: "13.02.22 19:22",
-        isLike: true,
-        likesCount: 75
-      }
-    ];
-
-    //рендер комментариев
+    //рендерить комментарии из массива, полученного с сервера
     function renderComments(comments) {
       commentsList.innerHTML = comments.map(comment => `
-        <li class="comment">
+        <li class="comment" data-id="${comment.id}">
           <div class="comment-header">
-            <div>${comment.name}</div>
-            <div>${comment.dataTime}</div>
+            <div>${comment.author.name}</div>
+            <div>${formatDate(comment.date)}</div>
           </div>
           <div class="comment-body">
-            <div class="comment-text">
-            ${comment.commentText}
-            </div>
+            <div class="comment-text">${comment.text}</div>
           </div>
           <div class="comment-footer">
             <div class="likes">
-              <span class="likes-counter">${comment.likesCount}</span>
-              <button class="like-button ${comment.isLike ? '-active-like' : ''}"></button>
+              <span class="likes-counter">${comment.likes}</span>
+              <button class="like-button ${comment.isLiked ? '-active-like' : ''}" disabled></button>
             </div>
           </div>
         </li>
       `).join('');
 
-      //поставить/убрать лайк
-      document.querySelectorAll('.like-button').forEach((button, index) => {
-        button.addEventListener('click', () => {
-          event.stopPropagation();
+      // Функционал цитирования по клику на комментарий
+      document.querySelectorAll('.comment').forEach((li, index) => {
+        li.addEventListener('click', (event) => {
+          // Чтобы клик на кнопку лайка не вызывал цитирование (кнопка disabled, но на всякий случай)
+          if (event.target.closest('.like-button')) return;
           const comment = comments[index];
-          if (comment.isLike) {
-            comment.likesCount--;
-            comment.isLike = false;
-          } else {
-            comment.likesCount++;
-            comment.isLike = true;
-          }
-          renderComments(comments);
-        });
-      });
-
-      //цитировать комментарий
-      document.querySelectorAll('.comment').forEach((addedComment, index) => { //перебрать массив с комментариями
-        //добавить обработчик клика на комментарий
-        addedComment.addEventListener('click', () => {
-          const comment = comments[index];
-          const quote = `>${comment.name}\n>${comment.commentText}\n`;
+          const quote = `>${comment.author.name}\n>${comment.text}\n`;
           formText.value = quote;
-        })
+        });
       });
     }
 
-    //добавить новый комментарий
-    function newComment() {
-
-      //проверка заполненности полей
-      let hasEmptyFields = false;
-
-      if (formName.value === '') {
-        formName.style.border = '2px solid red';
-        hasEmptyFields = true;
+    // Загрузка комментариев с сервера
+    async function loadComments() {
+      try {
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error('Ошибка загрузки');
+        const data = await res.json();
+        renderComments(data.comments);
+      } catch (err) {
+        console.error(err);
+        commentsList.innerHTML = '<li class="comment">Не удалось загрузить комментарии</li>';
       }
-      if (formText.value === '') {
-        formText.style.border = '2px solid red';
-        hasEmptyFields = true;
+    }
+
+    // Добавление нового комментария
+    async function addComment(name, text) {
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          //headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({name, text})
+        });
+
+        if (res.status === 400) {
+          const errData = await res.json();
+          alert(errData.error);
+          return;
+        }
+        if (!res.ok) {
+          alert('Ошибка сервера, попробуйте позже');
+          return;
+        }
+
+        //обновить ленту комментариев
+        await loadComments();
+        formName.value = '';
+        formText.value = '';
+      } catch (err) {
+        console.error(err);
+        alert('Ошибка соединения');
       }
-      if (hasEmptyFields) {
-        setTimeout(() => {
-          formName.style.border = '';
-          formText.style.border = '';
-        }, 2000);
+    }
+
+    // Обработчик кнопки "Написать"
+    sendButton.addEventListener('click', async () => {
+      const name = formName.value.trim();
+      const text = formText.value.trim();
+
+      // Валидация на стороне клиента (сервер тоже проверяет, но дублируем для удобства)
+      if (!name || !text) {
+        alert('Заполните имя и текст комментария');
         return;
       }
 
-      //обработка html-разметки в полях формы
-      const resultName = formName.value.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-      const resultText = formText.value.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      // Экранирование HTML (на случай, если сервер не экранирует)
+      const safeName = name.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const safeText = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-      //добавить новый комментарий как объект массива
-      comments.push({
-        name: resultName,
-        commentText: resultText,
-        dataTime: getCurrentDate(),
-        isLike: false,
-        likesCount: 0
-      });
+      await addComment(safeName, safeText);
+    });
 
-      //очистить поля в форме
-      formName.value = '';
-      formText.value = '';
+    // Загрузка комментариев при старте
+    loadComments();
 
-      //убрать красные рамки у полей, если они были
-      formName.style.border ='';
-      formText.style.border ='';
-
-      renderComments(comments);
-    }
-    
-    //отправить комментарий нажатием кнопки
-    sendButton.addEventListener('click', newComment);
-
-    //рендер комментариев при загрузке страницы
-    renderComments(comments);
-
-    код из предыдущей домашки, конец */
-    
-    /*
-    fetch(url, options)
-     .then(response => {
-      // Обрабатываем успешный ответ
-      })
-      .catch(error => {.
-      // Обрабатываем ошибки
-      });
-    */
-
-    //получить нужные элементы из DOM
-    const sendButton = document.querySelector('.add-form-button');
-
-    //получить список комментариев
-    function renderComments(comments) {
-      const getPromise = fetch("https://wedev-api.sky.pro/api/v1/alena-strelkova/comments", {
-        method: "GET",
-      });
-      getPromise.then((response) => {
-        const jsonPromise = response.json();
-        jsonPromise.then((responseData) => {
-          console.log(responseData);
-        });
-      });
-    }
-
-    //добавить новый комментарий
-    let newComment = fetch('https://wedev-api.sky.pro/api/v1/alena-strelkova/comments', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ "text": "Текст коммента", "name": "Алёна С." }),
-    })
-      .then(response => response.json());
-    renderComments();
-
-    sendButton.addEventListener('click', newComment);
     console.log("It works!");
   </script>
 </html>
