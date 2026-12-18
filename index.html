@@ -66,6 +66,74 @@
   <script>
     "use strict";
     // Код писать здесь
+    // Находим элементы страницы
+    const listElement = document.querySelector(".comments");
+    const nameInputElement = document.querySelector(".add-form-name");
+    const textInputElement = document.querySelector(".add-form-text");
+    const buttonElement = document.querySelector(".add-form-button");
+
+    // Формат времени 08:09:05
+    const addZero = (num) => String(num).padStart(2, "0");
+
+    // Экранируем HTML
+    const escapeHtml = (str) =>
+      str
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+
+    // Формируем строку даты и времени
+    const formatDateTime = () => {
+      const now = new Date();
+      const date = `${addZero(now.getDate())}.${addZero(now.getMonth() + 1)}.${String(
+        now.getFullYear(),
+        ).slice(2)}`;
+        const time = `${addZero(now.getHours())}:${addZero(now.getMinutes())}`;
+        return `${date} ${time}`;
+    };
+
+    // Обработчик клика по кнопке «Написать»
+    buttonElement.addEventListener("click", () => {
+      // Сбрасываем подсветку ошибок с прошлой попытки
+      nameInputElement.classList.remove("-error");
+      textInputElement.classList.remove("-error");
+
+      // Валидация имя и текст обязательны
+      if (nameInputElement.value.trim() === "") {
+      nameInputElement.classList.add("-error");
+      return;
+      }
+      if (textInputElement.value.trim() === "") {
+      textInputElement.classList.add("-error");
+      return;
+      }
+
+      // Собираем новый комментарий из шаблонной строки
+      // Лайков — 0, кнопка без класса -active-like
+      listElement.innerHTML += `
+        <li class="comment">
+          <div class="comment-header">
+            <div>${escapeHtml(nameInputElement.value)}</div>
+            <div>${formatDateTime()}</div>
+          </div>
+          <div class="comment-body">
+            <div class="comment-text">
+              ${escapeHtml(textInputElement.value)}
+            </div>
+          </div>
+          <div class="comment-footer">
+            <div class="likes">
+              <span class="likes-counter">0</span>
+              <button class="like-button"></button>
+            </div>
+          </div>
+        </li>`;
+
+        // Очищаем поля после комментария
+        nameInputElement.value = "";
+        textInputElement.value = "";
+      });
     console.log("It works!");
   </script>
 </html>
