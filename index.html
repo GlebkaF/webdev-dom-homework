@@ -65,7 +65,52 @@
 
   <script>
     "use strict";
-    // Код писать здесь
+    const nameInput = document.querySelector(".add-form-name");
+    const textInput = document.querySelector(".add-form-text");
+    const addButton = document.querySelector(".add-form-button");
+    const commentsList = document.querySelector(".comments");
+    let nameValue = "";
+    let textValue = "";
+    nameInput.addEventListener("input", (event) => {
+      nameValue = event.target.value;
+    });
+    
+    textInput.addEventListener("input", (event) => {
+      textValue = event.target.value;
+    });
+    addButton.addEventListener("click", () => {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      
+      const dateString =
+        `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${String(now.getFullYear()).slice(-2)} ` +
+        `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      
+      const newComment = `
+      <li class="comment">
+      <div class="comment-header">
+        <div>${nameValue}</div>
+        <div>${dateString}</div>
+      </div>
+      <div class="comment-body">
+        <div class="comment-text">${textValue}</div>
+      </div>
+      <div class="comment-footer">
+        <div class="likes">
+          <span class="likes-counter">0</span>
+          <button class="like-button"></button>
+        </div>
+      </div>
+    </li>
+  `;
+
+  commentsList.innerHTML += newComment;
+
+  nameInput.value = "";
+  textInput.value = "";
+  nameValue = "";
+  textValue = "";
+});
     console.log("It works!");
   </script>
 </html>
