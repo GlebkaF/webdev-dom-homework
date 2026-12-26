@@ -66,6 +66,128 @@
   <script>
     "use strict";
     // Код писать здесь
+    // Находим элементы страницы
+    const listElement = document.querySelector(".comments");
+    const nameInputElement = document.querySelector(".add-form-name");
+    const textInputElement = document.querySelector(".add-form-text");
+    const buttonElement = document.querySelector(".add-form-button");
+
+    // Массив комментариев: запоминает имя, дату, текст, количество лайков и состояние лайка
+    const comments = [
+      {
+        name: "Глеб Фокин",
+        date: "12.02.22 12:18",
+        text: "Это будет первый комментарий на этой странице",
+        likes: 3,
+        isLiked: false,
+      },
+      {
+        name: "Варвара Н.",
+        date: "13.02.22 19:22",
+        text: "Мне нравится как оформлена эта страница! ❤",
+        likes: 75,
+        isLiked: true,
+      },
+    ];
+
+    // Формат времени 08:09:05
+    const addZero = (num) => String(num).padStart(2, "0");
+    // Текущие дата и время в формате 17.12.26 19:55
+    const formatDateTime = () => {
+     const now = new Date();
+     const date = `${addZero(now.getDate())}.${addZero(now.getMonth() + 1)}.${String(
+      now.getFullYear(),
+     ).slice(2)}`;
+      const time = `${addZero(now.getHours())}:${addZero(now.getMinutes())}`;
+      return `${date} ${time}`;
+    };
+
+    // Экранируем HTML
+    const escapeHtml = (str) =>
+      str
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+
+
+    // Рендер всех комментариев из массива
+    const renderComments = () => {
+      const commentsHtml = comments
+        .map((comment, index) => {
+          return `
+          <li class="comment">
+            <div class="comment-header">
+              <div>${comment.name}</div>
+              <div>${comment.date}</div>
+            </div>
+            <div class="comment-body">
+              <div class="comment-text">
+                ${comment.text}
+              </div>
+            </div>
+            <div class="comment-footer">
+              <div class="likes">
+                <span class="likes-counter">${comment.likes}</span>
+                <button
+                  class="like-button ${comment.isLiked ? "-active-like" : ""}"
+                  data-index="${index}"
+                ></button>
+              </div>
+            </div>
+          </li>`;
+        })
+        .join("");
+      listElement.innerHTML = commentsHtml;
+    };
+
+    renderComments();
+
+    // Обработчик клика по лайку вешаем на сам список, чтобы обработчик переживал перерисовку innerHTML
+    listElement.addEventListener("click", (event) => {
+      if (!event.target.classList.contains("like-button")) return;
+
+      const index = Number(event.target.dataset.index);
+      const comment = comments[index];
+
+      // Меняем состояние в массиве
+      comment.isLiked = !comment.isLiked;
+      comment.likes += comment.isLiked ? 1 : -1;
+
+      // И отображаем переделанную ленту целиком
+      renderComments();
+    });
+
+
+    // Добавление нового комментария
+    buttonElement.addEventListener("click", () => {
+      nameInputElement.classList.remove("-error");
+      textInputElement.classList.remove("-error");
+
+      if (nameInputElement.value.trim() === "") {
+        nameInputElement.classList.add("-error");
+        return;
+      }
+      if (textInputElement.value.trim() === "") {
+        textInputElement.classList.add("-error");
+        return;
+      }
+
+      // Новый комментарий добавляем в массив
+      comments.push({
+        name: escapeHtml(nameInputElement.value),
+        date: formatDateTime(),
+        text: escapeHtml(textInputElement.value),
+        likes: 0,
+        isLiked: false,
+      });
+
+      renderComments();
+
+      nameInputElement.value = "";
+      textInputElement.value = "";
+    });
+    
     console.log("It works!");
   </script>
 </html>
